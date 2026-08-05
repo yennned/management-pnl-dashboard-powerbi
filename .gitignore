@@ -1,0 +1,9 @@
+# OS / editor cruft
+.DS_Store
+._*
+Thumbs.db
+*.tmp
+
+# Power BI Desktop autosave / cache
+*.pbix.tmp
+.~lock.*

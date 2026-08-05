@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manager's P&L Dashboard — Power BI</title>
+<meta name="description" content="Interactive 7-page management P&L (income statement) dashboard built in Power BI — monthly, YTD, YoY, decomposition tree, EBITDA waterfall.">
+<meta name="author" content="Oleksandr Yenin">
+<meta name="copyright" content="© 2026 Oleksandr Yenin">
+<style>
+  :root{ --navy:#0B3D5C; --ink:#1f2a30; --muted:#5b6770; --line:#e6eef3; --bg:#f7f9fb; }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{ margin:0; font-family:"Segoe UI",-apple-system,Roboto,Arial,sans-serif; color:var(--ink); background:var(--bg); line-height:1.55; }
+  a{ color:var(--navy); }
+  .wrap{ max-width:1080px; margin:0 auto; padding:0 20px; }
+  header.hero{ background:linear-gradient(160deg,#0B3D5C,#114b70); color:#fff; padding:48px 0 40px; }
+  header.hero .wrap{ display:block; }
+  .lang{ float:right; font-size:14px; }
+  .lang a{ color:#cfe3f0; text-decoration:none; }
+  h1{ font-size:34px; margin:.2em 0 .15em; line-height:1.15; }
+  .tag{ color:#cfe3f0; font-size:17px; max-width:760px; margin:0 0 22px; }
+  .btns{ display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; }
+  .btn{ display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:8px; font-weight:600; font-size:14px; text-decoration:none; }
+  .btn.primary{ background:#F2C811; color:#1f2a30; }
+  .btn.ghost{ background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.35); }
+  .btn:hover{ filter:brightness(1.05); }
+  section{ padding:42px 0; }
+  section h2{ color:var(--navy); font-size:23px; margin:0 0 6px; }
+  section .lead{ color:var(--muted); margin:0 0 22px; }
+  .heroimg{ width:100%; border-radius:10px; border:1px solid var(--line); box-shadow:0 8px 30px rgba(11,61,92,.12); display:block; margin-top:26px; cursor:zoom-in; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:18px; }
+  figure.card{ margin:0; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; box-shadow:0 2px 10px rgba(11,61,92,.05); }
+  figure.card img{ width:100%; display:block; cursor:zoom-in; aspect-ratio:1920/1111; object-fit:cover; }
+  figure.card figcaption{ padding:10px 14px; font-size:14px; }
+  figure.card .n{ color:var(--navy); font-weight:700; }
+  figure.card .d{ color:var(--muted); }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:34px; align-items:start; }
+  table{ border-collapse:collapse; width:100%; font-size:15px; }
+  td,th{ padding:9px 12px; border-bottom:1px solid var(--line); text-align:left; }
+  td.num{ text-align:right; font-variant-numeric:tabular-nums; }
+  th{ color:var(--navy); }
+  .stack span{ display:inline-block; background:#eef4f8; color:#274b5e; border:1px solid var(--line); padding:5px 11px; border-radius:999px; font-size:13px; margin:0 6px 8px 0; }
+  .pdfwrap{ border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; margin-top:18px; }
+  .pdfwrap iframe{ width:100%; height:560px; border:0; display:block; }
+  .note{ background:#fff; border-left:4px solid var(--navy); border-radius:6px; padding:14px 18px; color:#3c4a52; font-size:14px; }
+  footer{ background:#0B3D5C; color:#cfe3f0; padding:26px 0; font-size:14px; }
+  footer a{ color:#fff; }
+  /* lightbox */
+  #lb{ position:fixed; inset:0; background:rgba(8,22,30,.92); display:none; align-items:center; justify-content:center; z-index:50; }
+  #lb.open{ display:flex; }
+  #lb img{ max-width:94vw; max-height:88vh; border-radius:6px; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  #lb .x,#lb .nav{ position:absolute; color:#fff; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.3); cursor:pointer; user-select:none; }
+  #lb .x{ top:18px; right:22px; width:42px; height:42px; border-radius:50%; font-size:22px; line-height:40px; text-align:center; }
+  #lb .nav{ top:50%; transform:translateY(-50%); width:50px; height:64px; font-size:30px; line-height:62px; text-align:center; border-radius:8px; }
+  #lb .prev{ left:18px; } #lb .next{ right:18px; }
+  #lb .cap{ position:absolute; bottom:20px; left:0; right:0; text-align:center; color:#cfe3f0; font-size:15px; }
+  @media(max-width:760px){ .two{ grid-template-columns:1fr; } h1{ font-size:27px; } .lang{ float:none; display:block; margin-bottom:10px; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="lang"><a href="https://github.com/yennned/management-pnl-dashboard-powerbi/blob/main/README.cs.md">🇨🇿 Česky</a></div>
+    <h1>Manager's P&amp;L Dashboard</h1>
+    <p class="tag">A 7-page interactive management income statement (P&amp;L / <em>výsledovka</em>) built in Power BI from raw accounting journals — monthly, YTD &amp; year-over-year views, a cost-decomposition tree, an EBITDA waterfall, and full drill-down to line items.</p>
+    <div class="btns">
+      <a class="btn primary" href="Manager-PnL-Dashboard.pbix" download>⬇ Download .pbix</a>
+      <a class="btn ghost" href="#preview">📄 PDF preview</a>
+      <a class="btn ghost" href="https://github.com/yennned/management-pnl-dashboard-powerbi">★ GitHub</a>
+    </div>
+    <img class="heroimg" src="screenshots/01-overview-kpi.png" alt="Overview (KPI) page" data-i="0">
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Explore the 7 pages</h2>
+    <p class="lead">Click any page to enlarge · use ← → to move between pages.</p>
+    <div class="grid" id="gallery">
+      <figure class="card"><img src="screenshots/01-overview-kpi.png" data-i="0" alt="Overview (KPI)"><figcaption><span class="n">1 · Overview (KPI)</span><br><span class="d">Headline KPIs vs. goal, EBITDA by month, ranked cost items.</span></figcaption></figure>
+      <figure class="card"><img src="screenshots/02-monthly.png" data-i="1" alt="Monthly P&L"><figcaption><span class="n">2 · Monthly P&amp;L</span><br><span class="d">The full income statement, month by month.</span></figcaption></figure>
+      <figure class="card"><img src="screenshots/03-ytd.png" data-i="2" alt="YTD P&L"><figcaption><span class="n">3 · YTD P&amp;L</span><br><span class="d">Cumulative year-to-date income statement.</span></figcaption></figure>
+      <figure class="card"><img src="screenshots/04-year-over-year.png" data-i="3" alt="Year over year"><figcaption><span class="n">4 · Current vs. previous year</span><br><span class="d">YoY change per line — Δ and %, with data bars.</span></figcaption></figure>
+      <figure class="card"><img src="screenshots/05-item-detail.png" data-i="4" alt="Item detail"><figcaption><span class="n">5 · Item detail</span><br><span class="d">Drill-through to a line's underlying detail rows.</span></figcaption></figure>
+      <figure class="card"><img src="screenshots/06-decomposition-tree.png" data-i="5" alt="Decomposition tree"><figcaption><span class="n">6 · Decomposition tree</span><br><span class="d">Interactive decomposition of the result.</span></figcaption></figure>
+      <figure class="card"><img src="screenshots/07-ebitda-waterfall.png" data-i="6" alt="EBITDA waterfall"><figcaption><span class="n">7 · EBITDA waterfall</span><br><span class="d">The bridge from revenue to EBITDA, item by item.</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+  <div class="wrap two">
+    <div>
+      <h2>Tech stack</h2>
+      <p class="stack">
+        <span>Power BI Desktop</span><span>PBIR report format</span><span>TMDL semantic model</span>
+        <span>DAX</span><span>Power Query / M</span><span>Custom theme</span><span>Mobile layouts</span>
+      </p>
+      <p class="lead" style="margin-top:14px">Import-mode model, report-level (extension) DAX measures with n/m division guards, custom theme, tight edge-to-edge layout, and phone layouts on all 7 pages.</p>
+    </div>
+    <div>
+      <h2>Control numbers <span style="font-weight:400;color:var(--muted);font-size:15px">(YTD 2026)</span></h2>
+      <table>
+        <tr><th>Metric</th><th style="text-align:right">Value</th></tr>
+        <tr><td>Revenue (Tržby)</td><td class="num">26 266 254 Kč</td></tr>
+        <tr><td>EBITDA</td><td class="num">8 106 582 Kč</td></tr>
+        <tr><td>Net profit / EAT</td><td class="num">8 085 590 Kč</td></tr>
+        <tr><td>Gross margin %</td><td class="num">50.7 %</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="preview">
+  <div class="wrap">
+    <h2>Open it yourself</h2>
+    <p class="lead">No install needed for the preview. For full interactivity, download the file and open it in the free Power BI Desktop — the data is embedded, so it opens offline with no sign-in.</p>
+    <div class="btns" style="margin-bottom:6px">
+      <a class="btn primary" href="Manager-PnL-Dashboard.pbix" download>⬇ Download .pbix</a>
+      <a class="btn ghost" href="https://powerbi.microsoft.com/desktop/" style="background:#eef4f8;color:#274b5e;border-color:var(--line)">Get free Power BI Desktop ↗</a>
+    </div>
+    <div class="pdfwrap">
+      <iframe src="docs/Vysledovka.pdf#view=FitH" title="7-page PDF preview" loading="lazy"></iframe>
+    </div>
+    <p class="note" style="margin-top:18px">Data is synthetic / academic (a case study) — no confidential or production data. Shared as a portfolio piece.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Manager's P&amp;L Dashboard · Power BI case study, 2026 ·
+    <a href="https://github.com/yennned/management-pnl-dashboard-powerbi">Source on GitHub</a> ·
+    <a href="https://github.com/yennned/management-pnl-dashboard-powerbi/blob/main/README.cs.md">Česky</a>
+    <br>Designed and built solely by <strong>Oleksandr Yenin</strong> · <a href="mailto:yenin.oleksandr@gmail.com">yenin.oleksandr@gmail.com</a> · <a href="https://github.com/yennned">github.com/yennned</a>
+    <br>© 2026 Oleksandr Yenin · MIT License
+  </div>
+</footer>
+
+<div id="lb" role="dialog" aria-modal="true">
+  <span class="x" title="Close">×</span>
+  <span class="nav prev" title="Previous">‹</span>
+  <img id="lbimg" src="" alt="">
+  <span class="nav next" title="Next">›</span>
+  <div class="cap" id="lbcap"></div>
+</div>
+
+<script>
+  var imgs = [
+    ["screenshots/01-overview-kpi.png","1 · Overview (KPI)"],
+    ["screenshots/02-monthly.png","2 · Monthly P&L"],
+    ["screenshots/03-ytd.png","3 · YTD P&L"],
+    ["screenshots/04-year-over-year.png","4 · Current vs. previous year"],
+    ["screenshots/05-item-detail.png","5 · Item detail (drill-through)"],
+    ["screenshots/06-decomposition-tree.png","6 · Decomposition tree"],
+    ["screenshots/07-ebitda-waterfall.png","7 · EBITDA waterfall"]
+  ];
+  var lb=document.getElementById('lb'), lbimg=document.getElementById('lbimg'), lbcap=document.getElementById('lbcap'), cur=0;
+  function show(i){ cur=(i+imgs.length)%imgs.length; lbimg.src=imgs[cur][0]; lbimg.alt=imgs[cur][1]; lbcap.textContent=imgs[cur][1]; lb.classList.add('open'); }
+  function close(){ lb.classList.remove('open'); }
+  document.querySelectorAll('img[data-i]').forEach(function(el){ el.addEventListener('click',function(){ show(+el.getAttribute('data-i')); }); });
+  document.querySelector('#lb .x').onclick=close;
+  document.querySelector('#lb .next').onclick=function(e){ e.stopPropagation(); show(cur+1); };
+  document.querySelector('#lb .prev').onclick=function(e){ e.stopPropagation(); show(cur-1); };
+  lb.addEventListener('click',function(e){ if(e.target===lb) close(); });
+  document.addEventListener('keydown',function(e){ if(!lb.classList.contains('open'))return; if(e.key==='Escape')close(); if(e.key==='ArrowRight')show(cur+1); if(e.key==='ArrowLeft')show(cur-1); });
+</script>
+</body>
+</html>
